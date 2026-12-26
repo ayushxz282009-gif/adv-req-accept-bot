@@ -4,7 +4,7 @@ import os
 import sqlite3
 import sys
 from dotenv import load_dotenv
-from aiogram import Bot, Dispatcher, Router, types
+from aiogram.types import InlineKeyboardMarkup, InlineKeyboardButton
 from aiogram.client.session.aiohttp import AiohttpSession
 from aiogram.exceptions import TelegramAPIError
 from aiogram.filters import Command
@@ -107,7 +107,27 @@ def format_message(template: str, user, chat=None) -> str:
         text = text.replace(key, val)
         
     return text
-
+def get_welcome_buttons():
+    return InlineKeyboardMarkup(
+        inline_keyboard=[
+            [
+                InlineKeyboardButton(
+                    text="📢 MAIN CHANNEL",
+                    url="https://t.me/YOUR_CHANNEL"
+                )
+            ],
+            [
+                InlineKeyboardButton(
+                    text="💬 SUPPORT",
+                    url="https://t.me/YOUR_SUPPORT"
+                ),
+                InlineKeyboardButton(
+                    text="🌐 UPDATES",
+                    url="https://t.me/YOUR_UPDATES"
+                )
+            ]
+        ]
+    )
 TELEGRAM_PROXY = os.getenv("TELEGRAM_PROXY")
 
 # Initialize bot and dispatcher
@@ -142,10 +162,12 @@ async def handle_chat_join_request(request: types.ChatJoinRequest):
         pm_chat_id = getattr(request, "user_chat_id", user.id)
         
         logger.info(f"Attempting to send private message to user {user.id} using chat_id {pm_chat_id}...")
-        await bot.send_message(
-            chat_id=pm_chat_id,
-            text=format_message(WELCOME_MESSAGE, user, chat)
-        )
+await bot.send_message(
+    chat_id=pm_chat_id,
+    text=format_message(WELCOME_MESSAGE, user, chat),
+    reply_markup=get_welcome_buttons()
+)
+        
         logger.info(f"Successfully sent private message to {user_name_info}")
         pm_sent = True
     except TelegramAPIError as e:
