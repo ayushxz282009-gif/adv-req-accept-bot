@@ -5,6 +5,7 @@ import sqlite3
 import sys
 from dotenv import load_dotenv
 from aiogram import Bot, Dispatcher, Router, types
+from aiogram.types import InlineKeyboardMarkup, InlineKeyboardButton
 from aiogram.client.session.aiohttp import AiohttpSession
 from aiogram.exceptions import TelegramAPIError
 from aiogram.filters import Command
@@ -86,27 +87,27 @@ def get_all_users():
         logger.error(f"Error fetching users from database: {e}")
         return []
 
-def format_message(template: str, user, chat=None) -> str:
-    # Handle literal backslash-n first
-    text = template.replace("\\n", "\n")
-    
-    # Define replacement mapping
-    placeholders = {
-        "{first_name}": user.first_name or "",
-        "{last_name}": user.last_name or "",
-        "{full_name}": user.full_name or "",
-        "{username}": user.username or "",
-        "{user_id}": str(user.id),
-    }
-    
-    if chat:
-        placeholders["{chat_title}"] = chat.title or ""
-        placeholders["{chat_id}"] = str(chat.id)
-        
-    for key, val in placeholders.items():
-        text = text.replace(key, val)
-        
-    return text
+def get_welcome_buttons():
+    return InlineKeyboardMarkup(
+        inline_keyboard=[
+            [
+                InlineKeyboardButton(
+                    text="📢 JOIN MAIN CHANNEL",
+                    url="https://t.me/YOUR_CHANNEL"
+                )
+            ],
+            [
+                InlineKeyboardButton(
+                    text="💬 SUPPORT",
+                    url="https://t.me/YOUR_SUPPORT"
+                ),
+                InlineKeyboardButton(
+                    text="🌐 UPDATES",
+                    url="https://t.me/YOUR_UPDATES"
+                )
+            ]
+        ]
+    )
 
 TELEGRAM_PROXY = os.getenv("TELEGRAM_PROXY")
 
@@ -143,9 +144,10 @@ async def handle_chat_join_request(request: types.ChatJoinRequest):
         
         logger.info(f"Attempting to send private message to user {user.id} using chat_id {pm_chat_id}...")
         await bot.send_message(
-            chat_id=pm_chat_id,
-            text=format_message(WELCOME_MESSAGE, user, chat)
-        )
+    chat_id=pm_chat_id,
+    text=format_message(WELCOME_MESSAGE, user, chat),
+    reply_markup=get_welcome_buttons()
+)
         logger.info(f"Successfully sent private message to {user_name_info}")
         pm_sent = True
     except TelegramAPIError as e:
